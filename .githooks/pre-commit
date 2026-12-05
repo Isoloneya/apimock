@@ -1,0 +1,7 @@
+#!/bin/sh
+root=$(git rev-parse --show-toplevel)
+files=$(MSYS_NO_PATHCONV=1 docker run --rm -v "$root:/src" -w /src golang:1.24-alpine gofmt -l .) || exit 1
+if [ -n "$files" ]; then
+  echo "gofmt: $files"
+  exit 1
+fi
