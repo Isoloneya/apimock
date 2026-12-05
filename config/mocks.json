@@ -1,0 +1,8 @@
+{
+  "routes": [
+    { "method": "GET", "path": "/users/{id}", "body": { "id": 1, "name": "Anna" } },
+    { "method": "POST", "path": "/users", "status": 201, "body": { "id": 2 } },
+    { "method": "GET", "path": "/slow", "delay": "2s", "body": { "ok": true } },
+    { "method": "GET", "path": "/flaky", "failRate": 0.5, "body": { "ok": true } }
+  ]
+}
