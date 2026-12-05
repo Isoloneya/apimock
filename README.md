@@ -90,3 +90,30 @@ python -m unittest discover -s mockgen -v
 ## CI
 
 GitHub Actions перевіряє форматування, запускає `go vet`, тести Go та Python і збирає Docker-образ.
+
+## Kubernetes
+
+Потрібен локальний кластер Kubernetes у Docker Desktop.
+
+```bash
+docker build -t apimock:v1 .
+kubectl create configmap apimock-config --from-file=config/mocks.json
+kubectl apply -f k8s/
+curl -i http://localhost:8081/users/5
+```
+
+Для автомасштабування потрібен `metrics-server`:
+
+```bash
+kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.8.0/components.yaml
+kubectl patch deployment metrics-server -n kube-system --type=json --patch-file k8s-local/metrics-server-patch.json
+```
+
+Прапорець `--kubelet-insecure-tls` призначений лише для локального кластера.
+
+Видалення:
+
+```bash
+kubectl delete -f k8s/
+kubectl delete configmap apimock-config
+```
