@@ -11,6 +11,9 @@ jobs:
         with:
           go-version: "1.24"
           cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
       - name: Format
         run: |
           gofmt -d .
@@ -19,5 +22,7 @@ jobs:
         run: go vet ./...
       - name: Test
         run: go test -race ./...
+      - name: Test mockgen
+        run: python -m unittest discover -s mockgen -v
       - name: Docker build
         run: docker build -t apimock .
