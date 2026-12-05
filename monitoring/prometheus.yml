@@ -1,0 +1,7 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: apimock
+    static_configs:
+      - targets: ["apimock:8080"]

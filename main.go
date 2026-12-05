@@ -29,7 +29,7 @@ func main() {
 
 	server := &http.Server{
 		Addr:              *addr,
-		Handler:           logRequests(mock),
+		Handler:           newHandler(mock, NewMetrics()),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
@@ -58,11 +58,24 @@ func (r *statusRecorder) WriteHeader(status int) {
 	r.ResponseWriter.WriteHeader(status)
 }
 
-func logRequests(next http.Handler) http.Handler {
+func newHandler(mock http.Handler, metrics *Metrics) http.Handler {
+	observed := observe(mock, metrics)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/metrics" {
+			metrics.ServeHTTP(w, r)
+			return
+		}
+		observed.ServeHTTP(w, r)
+	})
+}
+
+func observe(next http.Handler, metrics *Metrics) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		recorder := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(recorder, r)
-		log.Printf("%s %s %d %s", r.Method, r.URL.Path, recorder.status, time.Since(start).Round(time.Millisecond))
+		duration := time.Since(start)
+		metrics.Observe(r.Method, r.Pattern, recorder.status, duration)
+		log.Printf("%s %s %d %s", r.Method, r.URL.Path, recorder.status, duration.Round(time.Millisecond))
 	})
 }
