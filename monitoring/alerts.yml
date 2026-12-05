@@ -1,0 +1,14 @@
+groups:
+  - name: apimock
+    rules:
+      - alert: ApimockDown
+        expr: up{job="apimock"} == 0
+        for: 1m
+        annotations:
+          summary: apimock не відповідає більше хвилини
+
+      - alert: ApimockHighErrorRate
+        expr: sum(rate(apimock_requests_total{status=~"5.."}[1m])) / sum(rate(apimock_requests_total[1m])) > 0.2
+        for: 1m
+        annotations:
+          summary: Понад 20% запитів завершуються помилкою 5xx

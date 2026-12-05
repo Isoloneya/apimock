@@ -13,7 +13,16 @@ services:
       - "127.0.0.1:9090:9090"
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus-data:/prometheus
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    ports:
+      - "127.0.0.1:9093:9093"
+    configs:
+      - source: alertmanager
+        target: /etc/alertmanager/alertmanager.yml
 
   grafana:
     image: grafana/grafana:12.1.0
@@ -24,6 +33,27 @@ services:
     volumes:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+configs:
+  alertmanager:
+    content: |
+      route:
+        receiver: telegram
+        group_by: ["alertname"]
+        group_wait: 10s
+        group_interval: 1m
+        repeat_interval: 1h
+      receivers:
+        - name: telegram
+          telegram_configs:
+            - bot_token: "${TELEGRAM_TOKEN:?}"
+              chat_id: ${TELEGRAM_CHAT_ID:?}
+              parse_mode: ""
+              send_resolved: true
+              message: |
+                {{ range .Alerts }}{{ if eq .Status "firing" }}🔥{{ else }}✅{{ end }} {{ .Labels.alertname }}
+                {{ .Annotations.summary }}
+                {{ end }}
 
 volumes:
   prometheus-data:
